@@ -1,0 +1,15 @@
+{
+  "name": "DairyFlow Pro",
+  "short_name": "DairyFlow",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#10B981",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/372/372973.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
