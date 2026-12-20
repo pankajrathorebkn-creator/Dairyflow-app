@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DairyFlow Pro - Route & Cold Store Manager</title>
+  <title>DairyFlow Pro Enterprise</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0F172A" />
+  <meta name="theme-color" content="#090D16" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -16,8 +16,8 @@
         extend: {
           fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
           colors: {
-            slatebg: '#0B1120',
-            cardbg: '#1E293B',
+            obsidian: '#090D16',
+            panel: '#111827',
             accent: '#10B981',
           }
         }
@@ -25,205 +25,273 @@
     }
   </script>
   <style>
-    body { background-color: #0B1120; color: #F8FAFC; -webkit-tap-highlight-color: transparent; }
-    .glass-card { background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.12); }
+    body { background: radial-gradient(circle at top right, #132238, #090D16 45%); color: #F8FAFC; -webkit-tap-highlight-color: transparent; min-height: 100vh; }
+    .glass { background: rgba(17, 24, 39, 0.78); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* A4 PRINT / PDF STYLES */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; }
+      #app-shell { display: none !important; }
+      #print-invoice { display: block !important; position: static !important; width: 100% !important; background: #fff !important; color: #000 !important; }
+    }
   </style>
 </head>
-<body class="font-sans antialiased pb-24 md:pb-10">
+<body class="font-sans antialiased">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-40 glass-card px-4 py-3.5 flex items-center justify-between border-b border-slate-800">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-        <i data-lucide="milk" class="w-5 h-5"></i>
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="pb-24 md:pb-10">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 glass border-b border-white/10 px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+          <i data-lucide="milk" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white">DairyFlow <span class="text-emerald-400">PRO</span></h1>
+          <p class="text-[11px] text-slate-400 font-medium" id="headerDate"></p>
+        </div>
       </div>
-      <div>
-        <h1 class="text-base font-bold leading-tight text-white">DairyFlow Pro</h1>
-        <p class="text-[11px] text-slate-400" id="headerDate"></p>
+      <div class="flex items-center gap-2">
+        <button onclick="exportToCSV()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-lg shadow-emerald-900/40">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span>Excel</span>
+        </button>
       </div>
-    </div>
-    <div class="flex items-center gap-2">
-      <button onclick="exportToCSV()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-lg shadow-emerald-900/30">
-        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-        <span>Excel</span>
-      </button>
-    </div>
-  </header>
+    </header>
 
-  <!-- Main Container -->
-  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-5">
+    <main class="max-w-6xl mx-auto px-4 pt-4 space-y-5">
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-white/10 w-fit">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>Dashboard</button>
+        <button onclick="switchTab('dispatch')" data-tab="dispatch" class="nav-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition"><i data-lucide="truck" class="w-4 h-4"></i>Dispatch & Billing</button>
+        <button onclick="switchTab('stock')" data-tab="stock" class="nav-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition"><i data-lucide="snowflake" class="w-4 h-4"></i>Cold Store</button>
+        <button onclick="switchTab('manage')" data-tab="manage" class="nav-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition"><i data-lucide="users" class="w-4 h-4"></i>Drivers & Items</button>
+      </nav>
 
-    <!-- Desktop Navigation Pills -->
-    <nav class="hidden md:flex gap-2 bg-slate-900/80 p-1.5 rounded-xl border border-slate-800 w-fit">
-      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>Dashboard</button>
-      <button onclick="switchTab('dispatch')" data-tab="dispatch" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition"><i data-lucide="truck" class="w-4 h-4"></i>Dispatch & Return</button>
-      <button onclick="switchTab('stock')" data-tab="stock" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition"><i data-lucide="snowflake" class="w-4 h-4"></i>Cold Store</button>
-      <button onclick="switchTab('manage')" data-tab="manage" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition"><i data-lucide="settings" class="w-4 h-4"></i>Items & Routes</button>
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-4">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="glass rounded-2xl p-4 border-l-4 border-emerald-500">
+            <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Today's Sales</p>
+            <h2 class="text-2xl font-extrabold text-white mt-1" id="statSales">₹0</h2>
+            <span class="text-[11px] text-emerald-400 flex items-center gap-1 mt-1"><i data-lucide="trending-up" class="w-3 h-3"></i>Net Billed</span>
+          </div>
+          <div class="glass rounded-2xl p-4 border-l-4 border-sky-500">
+            <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Collected</p>
+            <h2 class="text-2xl font-extrabold text-sky-400 mt-1" id="statCollected">₹0</h2>
+            <span class="text-[11px] text-slate-400 mt-1 block">Cash Notes + UPI</span>
+          </div>
+          <div class="glass rounded-2xl p-4 border-l-4 border-amber-500">
+            <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Total Udhar</p>
+            <h2 class="text-2xl font-extrabold text-amber-400 mt-1" id="statUdhar">₹0</h2>
+            <span class="text-[11px] text-slate-400 mt-1 block">Pending Balance</span>
+          </div>
+          <button onclick="openLowStockQuickView()" class="glass rounded-2xl p-4 border-l-4 border-rose-500 text-left hover:bg-rose-500/10 active:scale-[0.98] transition group">
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Low Stock</p>
+              <i data-lucide="arrow-up-right" class="w-4 h-4 text-rose-400 group-hover:translate-x-0.5 transition"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-rose-400 mt-1" id="statLowStock">0</h2>
+            <span class="text-[11px] text-rose-300 mt-1 block font-semibold">1-Click Check →</span>
+          </button>
+        </div>
+
+        <!-- Route Summaries -->
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>Route Bills & Reconciliation</h3>
+            <input type="date" id="dashboardDateFilter" onchange="renderDashboard()" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-1.5 text-slate-200 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div id="dashboardTripsList" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DISPATCH, RETURN, DENOMINATIONS & A4 PDF BILL -->
+      <section id="tab-dispatch" class="hidden space-y-4">
+        <div class="glass rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="truck" class="w-4 h-4 text-emerald-400"></i>Route Dispatch & Billing</h3>
+            <input type="date" id="tripDate" onchange="loadTripForRoute()" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-1.5 text-slate-200">
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="md:col-span-2">
+              <label class="text-[11px] text-slate-400 mb-1 block font-medium">Select Route & Driver</label>
+              <select id="tripRouteSelect" onchange="loadTripForRoute()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 mb-1 block font-medium">Previous Route Udhar (₹)</label>
+              <input type="number" id="tripPrevUdhar" readonly class="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-amber-400 font-bold" />
+            </div>
+          </div>
+
+          <!-- Items Table -->
+          <div class="overflow-x-auto no-scrollbar border border-white/10 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-900 text-slate-400 uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="px-3 py-3">Item (Rate)</th>
+                  <th class="px-2 py-3 text-center">Out</th>
+                  <th class="px-2 py-3 text-center">Ret</th>
+                  <th class="px-2 py-3 text-center">Sold</th>
+                  <th class="px-3 py-3 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="tripItemsBody" class="divide-y divide-slate-800/80"></tbody>
+            </table>
+          </div>
+
+          <!-- Cash Denomination Counter -->
+          <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-white flex items-center gap-2"><i data-lucide="banknote" class="w-4 h-4 text-emerald-400"></i>Cash Note & Coin Breakdown</h4>
+              <span class="text-xs font-bold text-emerald-400" id="denomTotalLabel">Total: ₹0</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300 font-semibold">₹500 ×</span>
+                <input type="number" min="0" id="note500" oninput="recalcDenom()" placeholder="0" class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 px-1.5 text-center text-white">
+              </div>
+              <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300 font-semibold">₹200 ×</span>
+                <input type="number" min="0" id="note200" oninput="recalcDenom()" placeholder="0" class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 px-1.5 text-center text-white">
+              </div>
+              <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300 font-semibold">₹100 ×</span>
+                <input type="number" min="0" id="note100" oninput="recalcDenom()" placeholder="0" class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 px-1.5 text-center text-white">
+              </div>
+              <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300 font-semibold">₹50 ×</span>
+                <input type="number" min="0" id="note50" oninput="recalcDenom()" placeholder="0" class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 px-1.5 text-center text-white">
+              </div>
+              <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300 font-semibold">₹20 ×</span>
+                <input type="number" min="0" id="note20" oninput="recalcDenom()" placeholder="0" class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 px-1.5 text-center text-white">
+              </div>
+              <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300 font-semibold">₹10 ×</span>
+                <input type="number" min="0" id="note10" oninput="recalcDenom()" placeholder="0" class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 px-1.5 text-center text-white">
+              </div>
+              <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-slate-300 font-semibold">Coins ₹</span>
+                <input type="number" min="0" id="coinsAmt" oninput="recalcDenom()" placeholder="0" class="w-14 bg-slate-900 border border-slate-700 rounded-lg py-1 px-1.5 text-center text-white">
+              </div>
+              <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-sky-400 font-semibold">UPI/Bank ₹</span>
+                <input type="number" min="0" id="upiAmt" oninput="recalcDenom()" placeholder="0" class="w-16 bg-slate-900 border border-slate-700 rounded-lg py-1 px-1.5 text-center text-sky-400 font-bold">
+              </div>
+            </div>
+          </div>
+
+          <!-- Totals & Actions -->
+          <div class="bg-slate-950/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 border border-white/10">
+            <div class="flex gap-6">
+              <div>
+                <p class="text-[11px] text-slate-400">Net Bill</p>
+                <p class="text-xl font-extrabold text-white" id="tripTotalAmt">₹0</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-400">Collected</p>
+                <p class="text-xl font-extrabold text-emerald-400" id="tripCollectedAmt">₹0</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-400">Today Udhar</p>
+                <p class="text-xl font-extrabold text-amber-400" id="tripTodayUdhar">₹0</p>
+              </div>
+            </div>
+            <div class="flex gap-2 w-full sm:w-auto">
+              <button onclick="saveTrip()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white text-xs font-bold px-5 py-3 rounded-xl flex items-center justify-center gap-1.5">
+                <i data-lucide="save" class="w-4 h-4"></i> Save
+              </button>
+              <button onclick="printA4Invoice()" class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white text-xs font-bold px-5 py-3 rounded-xl flex items-center justify-center gap-1.5">
+                <i data-lucide="printer" class="w-4 h-4"></i> A4 PDF Bill
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COLD STORE INVENTORY -->
+      <section id="tab-stock" class="hidden space-y-4">
+        <div class="glass rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white">Cold Store Live Stock</h3>
+              <p class="text-[11px] text-slate-400">Stock In badhane par available quantity turant update hogi.</p>
+            </div>
+            <button id="stockFilterBtn" onclick="toggleLowStockFilter()" class="text-xs font-semibold px-3 py-1.5 rounded-xl border border-rose-500/40 text-rose-400 bg-rose-500/10">Show Low Only</button>
+          </div>
+          <div id="coldStoreList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: MANAGE DRIVERS (WITH KYC & ID) & ITEMS -->
+      <section id="tab-manage" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Driver / Route Full KYC Manager -->
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="id-card" class="w-4 h-4 text-emerald-400"></i>Add Route & Driver KYC</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="newRouteName" placeholder="Route Name (e.g. Route 11)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <input type="text" id="newDriverName" placeholder="Driver Full Name" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <input type="tel" id="newDriverPhone" placeholder="Mobile Number" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <input type="text" id="newDriverIdNo" placeholder="Aadhaar / DL Number" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+            </div>
+            <input type="text" id="newDriverAddress" placeholder="Full Address" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+            <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-dashed border-slate-700 rounded-xl px-3 py-2">
+              <span class="text-[11px] text-slate-400 truncate">Attach ID Card Photo (Aadhaar/DL):</span>
+              <input type="file" id="newDriverIdFile" accept="image/*" class="text-[11px] text-slate-300 w-40">
+            </div>
+            <button onclick="addRoute()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-xs font-bold">Add Route & Save Driver KYC</button>
+            <div id="manageRoutesList" class="space-y-2 max-h-80 overflow-y-auto no-scrollbar pt-2"></div>
+          </div>
+
+          <!-- Items Manager -->
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="package-plus" class="w-4 h-4 text-emerald-400"></i>Manage Dairy Items</h3>
+            <div class="flex gap-2">
+              <input type="text" id="newItemName" placeholder="Item Name (e.g. Lassi 200ml)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <input type="number" id="newItemPrice" placeholder="₹ Rate" class="w-20 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <button onclick="addItem()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold">Add</button>
+            </div>
+            <div id="manageItemsList" class="space-y-2 max-h-[26rem] overflow-y-auto no-scrollbar pt-1"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 glass border-t border-white/10 px-2 py-2 flex justify-around">
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="m-nav-btn flex flex-col items-center gap-1 text-[10px] font-semibold px-3 py-1 rounded-xl transition"><i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Dashboard</span></button>
+      <button onclick="switchTab('dispatch')" data-tab="dispatch" class="m-nav-btn flex flex-col items-center gap-1 text-[10px] font-semibold px-3 py-1 rounded-xl transition"><i data-lucide="truck" class="w-5 h-5"></i><span>Billing</span></button>
+      <button onclick="switchTab('stock')" data-tab="stock" class="m-nav-btn flex flex-col items-center gap-1 text-[10px] font-semibold px-3 py-1 rounded-xl transition"><i data-lucide="snowflake" class="w-5 h-5"></i><span>Stock</span></button>
+      <button onclick="switchTab('manage')" data-tab="manage" class="m-nav-btn flex flex-col items-center gap-1 text-[10px] font-semibold px-3 py-1 rounded-xl transition"><i data-lucide="users" class="w-5 h-5"></i><span>Drivers</span></button>
     </nav>
+  </div>
 
-    <!-- TAB 1: DASHBOARD -->
-    <section id="tab-dashboard" class="space-y-4">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="glass-card rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Today's Sales</p>
-          <h2 class="text-xl font-bold text-white mt-1" id="statSales">₹0</h2>
-          <span class="text-[11px] text-emerald-400 flex items-center gap-1 mt-1"><i data-lucide="trending-up" class="w-3 h-3"></i>Net Sold</span>
-        </div>
-        <div class="glass-card rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Collected</p>
-          <h2 class="text-xl font-bold text-emerald-400 mt-1" id="statCollected">₹0</h2>
-          <span class="text-[11px] text-slate-400 mt-1 block">Submitted Cash/UPI</span>
-        </div>
-        <div class="glass-card rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Total Udhar</p>
-          <h2 class="text-xl font-bold text-amber-400 mt-1" id="statUdhar">₹0</h2>
-          <span class="text-[11px] text-slate-400 mt-1 block">Driver Pending</span>
-        </div>
-        <div class="glass-card rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Low Stock Items</p>
-          <h2 class="text-xl font-bold text-rose-400 mt-1" id="statLowStock">0</h2>
-          <span class="text-[11px] text-slate-400 mt-1 block">Below 20 units</span>
-        </div>
+  <!-- ID Card Preview Modal -->
+  <div id="idModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <div class="glass rounded-2xl p-4 max-w-md w-full space-y-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white" id="idModalTitle">Driver ID Card</h3>
+        <button onclick="document.getElementById('idModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
+      <div id="idModalContent" class="text-xs text-slate-300 space-y-2"></div>
+    </div>
+  </div>
 
-      <!-- Recent Route Trips & Bills -->
-      <div class="glass-card rounded-2xl p-4">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold text-white">Today's Route Summary</h3>
-          <input type="date" id="dashboardDateFilter" onchange="renderDashboard()" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-emerald-500">
-        </div>
-        <div id="dashboardTripsList" class="space-y-3"></div>
-      </div>
-    </section>
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">Saved!</div>
 
-    <!-- TAB 2: DISPATCH & RETURN (4 AM WORKFLOW) -->
-    <section id="tab-dispatch" class="hidden space-y-4">
-      <div class="glass-card rounded-2xl p-4 space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="truck" class="w-4 h-4 text-emerald-400"></i>Route Dispatch / Return Entry</h3>
-          <input type="date" id="tripDate" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200">
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs text-slate-400 mb-1 block">Select Route & Driver</label>
-            <select id="tripRouteSelect" onchange="loadTripForRoute()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="text-xs text-slate-400 mb-1 block">Payment Collected (₹)</label>
-              <input type="number" id="tripPayment" oninput="recalcTripSummary()" placeholder="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-emerald-400 font-semibold focus:outline-none focus:border-emerald-500" />
-            </div>
-            <div>
-              <label class="text-xs text-slate-400 mb-1 block">Previous Udhar (₹)</label>
-              <input type="number" id="tripPrevUdhar" readonly class="w-full bg-slate-900/50 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-amber-400 font-semibold" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Item Entry Table -->
-        <div class="overflow-x-auto no-scrollbar border border-slate-800 rounded-xl">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-900 text-slate-400">
-              <tr>
-                <th class="px-3 py-2.5">Item (₹)</th>
-                <th class="px-2 py-2.5 text-center">Out</th>
-                <th class="px-2 py-2.5 text-center">Ret</th>
-                <th class="px-2 py-2.5 text-center">Sold</th>
-                <th class="px-3 py-2.5 text-right">Amt</th>
-              </tr>
-            </thead>
-            <tbody id="tripItemsBody" class="divide-y divide-slate-800/80"></tbody>
-          </table>
-        </div>
-
-        <!-- Live Calculation Footer -->
-        <div class="bg-slate-900/90 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 border border-slate-800">
-          <div>
-            <p class="text-[11px] text-slate-400">Net Bill Amount</p>
-            <p class="text-lg font-bold text-white" id="tripTotalAmt">₹0</p>
-          </div>
-          <div>
-            <p class="text-[11px] text-slate-400">Today's Udhar (Pending)</p>
-            <p class="text-lg font-bold text-amber-400" id="tripTodayUdhar">₹0</p>
-          </div>
-          <div class="flex gap-2 w-full sm:w-auto">
-            <button onclick="saveTrip()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white text-xs font-semibold px-5 py-3 rounded-xl flex items-center justify-center gap-1.5">
-              <i data-lucide="save" class="w-4 h-4"></i> Save Entry
-            </button>
-            <button onclick="shareRouteBill()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-white text-xs font-semibold px-4 py-3 rounded-xl flex items-center justify-center gap-1.5">
-              <i data-lucide="share-2" class="w-4 h-4"></i> Bill
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: COLD STORE INVENTORY -->
-    <section id="tab-stock" class="hidden space-y-4">
-      <div class="glass-card rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-sm font-semibold text-white">Cold Store Live Stock</h3>
-            <p class="text-[11px] text-slate-400">Stock In badhane par available quantity apne aap update hogi.</p>
-          </div>
-        </div>
-        <div id="coldStoreList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: MANAGE ITEMS & ROUTES -->
-    <section id="tab-manage" class="hidden space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Items Manager -->
-        <div class="glass-card rounded-2xl p-4 space-y-3">
-          <h3 class="text-sm font-semibold text-white">Manage Dairy Items</h3>
-          <div class="flex gap-2">
-            <input type="text" id="newItemName" placeholder="Item name (e.g. Lassi)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-            <input type="number" id="newItemPrice" placeholder="₹" class="w-16 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-            <button onclick="addItem()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-semibold">Add</button>
-          </div>
-          <div id="manageItemsList" class="space-y-2 max-h-80 overflow-y-auto no-scrollbar"></div>
-        </div>
-
-        <!-- Routes Manager -->
-        <div class="glass-card rounded-2xl p-4 space-y-3">
-          <h3 class="text-sm font-semibold text-white">Manage Routes & Drivers</h3>
-          <div class="flex gap-2">
-            <input type="text" id="newRouteName" placeholder="Route (e.g. Sector 11)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-            <input type="text" id="newDriverName" placeholder="Driver Name" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-            <button onclick="addRoute()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-semibold">Add</button>
-          </div>
-          <div id="manageRoutesList" class="space-y-2 max-h-80 overflow-y-auto no-scrollbar"></div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Mobile Bottom Navigation Bar -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 glass-card border-t border-slate-800 px-2 py-2 flex justify-around">
-    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="m-nav-btn flex flex-col items-center gap-1 text-[10px] font-medium px-3 py-1 rounded-xl transition">
-      <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Dashboard</span>
-    </button>
-    <button onclick="switchTab('dispatch')" data-tab="dispatch" class="m-nav-btn flex flex-col items-center gap-1 text-[10px] font-medium px-3 py-1 rounded-xl transition">
-      <i data-lucide="truck" class="w-5 h-5"></i><span>Dispatch</span>
-    </button>
-    <button onclick="switchTab('stock')" data-tab="stock" class="m-nav-btn flex flex-col items-center gap-1 text-[10px] font-medium px-3 py-1 rounded-xl transition">
-      <i data-lucide="snowflake" class="w-5 h-5"></i><span>Cold Store</span>
-    </button>
-    <button onclick="switchTab('manage')" data-tab="manage" class="m-nav-btn flex flex-col items-center gap-1 text-[10px] font-medium px-3 py-1 rounded-xl transition">
-      <i data-lucide="settings" class="w-5 h-5"></i><span>Manage</span>
-    </button>
-  </nav>
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">Saved!</div>
+  <!-- A4 PRINTABLE INVOICE (Hidden on screen, visible on PDF/Print) -->
+  <div id="print-invoice" class="hidden bg-white text-black p-6 font-sans"></div>
 
   <script>
     const TODAY = new Date().toISOString().split('T')[0];
+    let showLowOnly = false;
 
     const DEFAULT_ITEMS = [
       { id: 'i1', name: 'Full Cream Milk 1L', price: 66, stock: 120 },
@@ -233,38 +301,33 @@
       { id: 'i5', name: 'Buffalo Milk 1L', price: 70, stock: 60 },
       { id: 'i6', name: 'Fresh Dahi 400g', price: 35, stock: 90 },
       { id: 'i7', name: 'Matka Dahi 1kg', price: 95, stock: 40 },
-      { id: 'i8', name: 'Chhach (Buttermilk) 500ml', price: 15, stock: 200 },
+      { id: 'i8', name: 'Chhach 500ml', price: 15, stock: 200 },
       { id: 'i9', name: 'Sweet Lassi 200ml', price: 20, stock: 180 },
       { id: 'i10', name: 'Malai Paneer 200g', price: 85, stock: 50 },
-      { id: 'i11', name: 'Paneer Loose 1kg', price: 380, stock: 18 },
+      { id: 'i11', name: 'Paneer Loose 1kg', price: 380, stock: 15 },
       { id: 'i12', name: 'Desi Ghee 500ml', price: 320, stock: 25 },
-      { id: 'i13', name: 'White Butter 500g', price: 260, stock: 15 },
+      { id: 'i13', name: 'White Butter 500g', price: 260, stock: 12 },
       { id: 'i14', name: 'Fresh Cream 250ml', price: 75, stock: 35 },
-      { id: 'i15', name: 'Khoya / Mawa 1kg', price: 340, stock: 12 }
+      { id: 'i15', name: 'Khoya / Mawa 1kg', price: 340, stock: 10 }
     ];
 
     const DEFAULT_ROUTES = Array.from({ length: 10 }, (_, idx) => ({
       id: 'r' + (idx + 1),
       name: `Route ${idx + 1} - Area ${String.fromCharCode(65 + idx)}`,
       driver: `Driver ${idx + 1}`,
-      udhar: 0
+      phone: '', address: '', idNo: '', idPhoto: '', udhar: 0
     }));
 
-    let db = JSON.parse(localStorage.getItem('dairyflow_db')) || {
-      items: DEFAULT_ITEMS,
-      routes: DEFAULT_ROUTES,
-      trips: [] // { date, routeId, routeName, driver, items: { itemId: { out, ret } }, totalAmt, payment, udharAdded }
+    let db = JSON.parse(localStorage.getItem('dairyflow_pro_v2')) || {
+      items: DEFAULT_ITEMS, routes: DEFAULT_ROUTES, trips: []
     };
 
-    function saveDB() {
-      localStorage.setItem('dairyflow_db', JSON.stringify(db));
-    }
-
+    function saveDB() { localStorage.setItem('dairyflow_pro_v2', JSON.stringify(db)); }
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('opacity-0');
-      setTimeout(() => t.classList.add('opacity-0'), 2000);
+      setTimeout(() => t.classList.add('opacity-0'), 2200);
     }
 
     function switchTab(tab) {
@@ -272,18 +335,28 @@
         document.getElementById('tab-' + id).classList.toggle('hidden', id !== tab);
       });
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.className = `nav-btn px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition ${active ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'}`;
+        const a = btn.dataset.tab === tab;
+        btn.className = `nav-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${a ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/40' : 'text-slate-400 hover:text-white'}`;
       });
       document.querySelectorAll('.m-nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.className = `m-nav-btn flex flex-col items-center gap-1 text-[10px] font-medium px-3 py-1 rounded-xl transition ${active ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400'}`;
+        const a = btn.dataset.tab === tab;
+        btn.className = `m-nav-btn flex flex-col items-center gap-1 text-[10px] font-semibold px-3 py-1 rounded-xl transition ${a ? 'text-emerald-400 bg-emerald-500/15' : 'text-slate-400'}`;
       });
       if (tab === 'dashboard') renderDashboard();
       if (tab === 'dispatch') renderDispatchSetup();
       if (tab === 'stock') renderColdStore();
       if (tab === 'manage') renderManage();
       lucide.createIcons();
+    }
+
+    function openLowStockQuickView() {
+      showLowOnly = true;
+      switchTab('stock');
+    }
+
+    function toggleLowStockFilter() {
+      showLowOnly = !showLowOnly;
+      renderColdStore();
     }
 
     function renderDashboard() {
@@ -301,30 +374,74 @@
 
       const list = document.getElementById('dashboardTripsList');
       if (dayTrips.length === 0) {
-        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Is date (${filterDate}) ki koi dispatch entry nahi hai. Dispatch tab se shuru karein.</p>`;
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Is date (${filterDate}) ki koi dispatch entry nahi hai. Dispatch & Billing tab se shuru karein.</p>`;
         return;
       }
       list.innerHTML = dayTrips.map(t => `
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+        <div class="bg-slate-900/80 border border-white/10 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p class="text-sm font-semibold text-white">${t.routeName}</p>
+            <p class="text-sm font-bold text-white">${t.routeName}</p>
             <p class="text-[11px] text-slate-400">Driver: ${t.driver} • Bill: ₹${t.totalAmt} • Paid: ₹${t.payment}</p>
           </div>
-          <div class="text-right">
-            <span class="text-[11px] font-semibold px-2 py-1 rounded-lg ${t.udharAdded > 0 ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">
-              ${t.udharAdded > 0 ? 'Udhar ₹' + t.udharAdded : 'Clear'}
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${t.udharAdded > 0 ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">
+              ${t.udharAdded > 0 ? 'Udhar ₹' + t.udharAdded : 'Paid'}
             </span>
+            <button onclick="openTripForPrint('${t.date}','${t.routeId}')" class="bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1">
+              <i data-lucide="printer" class="w-3 h-3"></i> PDF
+            </button>
           </div>
         </div>
       `).join('');
+      lucide.createIcons();
+    }
+
+    function openTripForPrint(date, routeId) {
+      document.getElementById('tripDate').value = date;
+      switchTab('dispatch');
+      document.getElementById('tripRouteSelect').value = routeId;
+      loadTripForRoute();
+      setTimeout(() => printA4Invoice(), 300);
     }
 
     function renderDispatchSetup() {
-      const select = document.getElementById('tripRouteSelect');
-      const currentVal = select.value;
-      select.innerHTML = db.routes.map(r => `<option value="${r.id}">${r.name} (${r.driver})</option>`).join('');
-      if (currentVal && db.routes.some(r => r.id === currentVal)) select.value = currentVal;
+      const sel = document.getElementById('tripRouteSelect');
+      const cur = sel.value;
+      sel.innerHTML = db.routes.map(r => `<option value="${r.id}">${r.name} — ${r.driver}</option>`).join('');
+      if (cur && db.routes.some(r => r.id === cur)) sel.value = cur;
       loadTripForRoute();
+    }
+
+    function getDenomValues() {
+      const d = {
+        n500: Number(document.getElementById('note500').value) || 0,
+        n200: Number(document.getElementById('note200').value) || 0,
+        n100: Number(document.getElementById('note100').value) || 0,
+        n50: Number(document.getElementById('note50').value) || 0,
+        n20: Number(document.getElementById('note20').value) || 0,
+        n10: Number(document.getElementById('note10').value) || 0,
+        coins: Number(document.getElementById('coinsAmt').value) || 0,
+        upi: Number(document.getElementById('upiAmt').value) || 0
+      };
+      d.total = (d.n500*500)+(d.n200*200)+(d.n100*100)+(d.n50*50)+(d.n20*20)+(d.n10*10)+d.coins+d.upi;
+      return d;
+    }
+
+    function setDenomValues(d = {}) {
+      document.getElementById('note500').value = d.n500 || '';
+      document.getElementById('note200').value = d.n200 || '';
+      document.getElementById('note100').value = d.n100 || '';
+      document.getElementById('note50').value = d.n50 || '';
+      document.getElementById('note20').value = d.n20 || '';
+      document.getElementById('note10').value = d.n10 || '';
+      document.getElementById('coinsAmt').value = d.coins || '';
+      document.getElementById('upiAmt').value = d.upi || '';
+    }
+
+    function recalcDenom() {
+      const d = getDenomValues();
+      document.getElementById('denomTotalLabel').textContent = 'Total: ₹' + d.total.toLocaleString('en-IN');
+      recalcTripSummary();
     }
 
     function loadTripForRoute() {
@@ -332,32 +449,26 @@
       const routeId = document.getElementById('tripRouteSelect').value;
       const route = db.routes.find(r => r.id === routeId);
       if (!route) return;
-
       document.getElementById('tripPrevUdhar').value = route.udhar || 0;
       const existing = db.trips.find(t => t.date === date && t.routeId === routeId);
-      document.getElementById('tripPayment').value = existing ? existing.payment : '';
+      setDenomValues(existing ? existing.denom : {});
 
-      const tbody = document.getElementById('tripItemsBody');
-      tbody.innerHTML = db.items.map(item => {
+      document.getElementById('tripItemsBody').innerHTML = db.items.map(item => {
         const entry = existing && existing.items[item.id] ? existing.items[item.id] : { out: '', ret: '' };
         return `
           <tr>
             <td class="px-3 py-2.5">
-              <p class="font-medium text-white">${item.name}</p>
+              <p class="font-semibold text-white">${item.name}</p>
               <p class="text-[10px] text-slate-400">₹${item.price} • Stock: ${item.stock}</p>
             </td>
-            <td class="px-1.5 py-2 text-center">
-              <input type="number" min="0" data-out="${item.id}" value="${entry.out}" oninput="recalcTripSummary()" class="w-12 bg-slate-900 border border-slate-700 rounded-lg py-1.5 text-center text-white focus:border-emerald-500 focus:outline-none">
-            </td>
-            <td class="px-1.5 py-2 text-center">
-              <input type="number" min="0" data-ret="${item.id}" value="${entry.ret}" oninput="recalcTripSummary()" class="w-12 bg-slate-900 border border-slate-700 rounded-lg py-1.5 text-center text-amber-400 focus:border-amber-500 focus:outline-none">
-            </td>
-            <td class="px-2 py-2 text-center font-semibold text-emerald-400" id="sold-${item.id}">0</td>
-            <td class="px-3 py-2 text-right font-semibold text-white" id="amt-${item.id}">₹0</td>
+            <td class="px-1.5 py-2 text-center"><input type="number" min="0" data-out="${item.id}" value="${entry.out}" oninput="recalcTripSummary()" class="w-12 bg-slate-900 border border-slate-700 rounded-lg py-1.5 text-center text-white focus:border-emerald-500 focus:outline-none"></td>
+            <td class="px-1.5 py-2 text-center"><input type="number" min="0" data-ret="${item.id}" value="${entry.ret}" oninput="recalcTripSummary()" class="w-12 bg-slate-900 border border-slate-700 rounded-lg py-1.5 text-center text-amber-400 focus:border-amber-500 focus:outline-none"></td>
+            <td class="px-2 py-2 text-center font-bold text-emerald-400" id="sold-${item.id}">0</td>
+            <td class="px-3 py-2 text-right font-bold text-white" id="amt-${item.id}">₹0</td>
           </tr>
         `;
       }).join('');
-      recalcTripSummary();
+      recalcDenom();
     }
 
     function recalcTripSummary() {
@@ -368,14 +479,15 @@
         const sold = Math.max(0, out - ret);
         const amt = sold * item.price;
         total += amt;
-        const soldEl = document.getElementById('sold-' + item.id);
-        const amtEl = document.getElementById('amt-' + item.id);
-        if (soldEl) soldEl.textContent = sold;
-        if (amtEl) amtEl.textContent = '₹' + amt;
+        const sEl = document.getElementById('sold-' + item.id);
+        const aEl = document.getElementById('amt-' + item.id);
+        if (sEl) sEl.textContent = sold;
+        if (aEl) aEl.textContent = '₹' + amt;
       });
-      const payment = Number(document.getElementById('tripPayment').value) || 0;
+      const payment = getDenomValues().total;
       const pending = total - payment;
       document.getElementById('tripTotalAmt').textContent = '₹' + total.toLocaleString('en-IN');
+      document.getElementById('tripCollectedAmt').textContent = '₹' + payment.toLocaleString('en-IN');
       document.getElementById('tripTodayUdhar').textContent = '₹' + pending.toLocaleString('en-IN');
       return { total, payment, pending };
     }
@@ -385,20 +497,16 @@
       const routeId = document.getElementById('tripRouteSelect').value;
       const route = db.routes.find(r => r.id === routeId);
       if (!route) return;
-
       const { total, payment, pending } = recalcTripSummary();
+      const denom = getDenomValues();
+
       const oldIdx = db.trips.findIndex(t => t.date === date && t.routeId === routeId);
       const oldTrip = oldIdx >= 0 ? db.trips[oldIdx] : null;
-
-      // Revert old stock and udhar if updating
       if (oldTrip) {
         route.udhar = (route.udhar || 0) - oldTrip.udharAdded;
         db.items.forEach(item => {
-          const oldEntry = oldTrip.items[item.id];
-          if (oldEntry) {
-            const oldSold = Math.max(0, (oldEntry.out || 0) - (oldEntry.ret || 0));
-            item.stock += oldSold;
-          }
+          const oe = oldTrip.items[item.id];
+          if (oe) item.stock += Math.max(0, (oe.out || 0) - (oe.ret || 0));
         });
       }
 
@@ -407,134 +515,221 @@
         const out = Number(document.querySelector(`[data-out="${item.id}"]`)?.value) || 0;
         const ret = Number(document.querySelector(`[data-ret="${item.id}"]`)?.value) || 0;
         itemsData[item.id] = { out, ret };
-        const sold = Math.max(0, out - ret);
-        item.stock = Math.max(0, item.stock - sold);
+        item.stock = Math.max(0, item.stock - Math.max(0, out - ret));
       });
 
       route.udhar = Math.max(0, (route.udhar || 0) + pending);
-      const newTrip = { date, routeId, routeName: route.name, driver: route.driver, items: itemsData, totalAmt: total, payment, udharAdded: pending };
-
-      if (oldIdx >= 0) db.trips[oldIdx] = newTrip;
-      else db.trips.push(newTrip);
+      const newTrip = { date, routeId, routeName: route.name, driver: route.driver, items: itemsData, denom, totalAmt: total, payment, udharAdded: pending };
+      if (oldIdx >= 0) db.trips[oldIdx] = newTrip; else db.trips.push(newTrip);
 
       saveDB();
       document.getElementById('tripPrevUdhar').value = route.udhar;
       loadTripForRoute();
-      showToast('Route entry saved & stock updated!');
+      showToast('Bill, Stock & Cash Notes Saved!');
     }
 
-    function shareRouteBill() {
+    function printA4Invoice() {
       const date = document.getElementById('tripDate').value || TODAY;
       const routeId = document.getElementById('tripRouteSelect').value;
       const route = db.routes.find(r => r.id === routeId);
       const { total, payment, pending } = recalcTripSummary();
-      let text = `*DairyFlow Pro - Route Bill*\nDate: ${date}\nRoute: ${route.name}\nDriver: ${route.driver}\n\n`;
+      const d = getDenomValues();
+
+      let rowsHtml = '';
+      let sr = 1;
       db.items.forEach(item => {
         const out = Number(document.querySelector(`[data-out="${item.id}"]`)?.value) || 0;
         const ret = Number(document.querySelector(`[data-ret="${item.id}"]`)?.value) || 0;
         const sold = Math.max(0, out - ret);
-        if (sold > 0) text += `${item.name}: ${sold} sold x ₹${item.price} = ₹${sold * item.price}\n`;
+        if (out > 0 || ret > 0) {
+          rowsHtml += `
+            <tr style="border-bottom:1px solid #e2e8f0;">
+              <td style="padding:6px;text-align:center;">${sr++}</td>
+              <td style="padding:6px;font-weight:600;">${item.name}</td>
+              <td style="padding:6px;text-align:right;">₹${item.price}</td>
+              <td style="padding:6px;text-align:center;">${out}</td>
+              <td style="padding:6px;text-align:center;">${ret}</td>
+              <td style="padding:6px;text-align:center;font-weight:700;">${sold}</td>
+              <td style="padding:6px;text-align:right;font-weight:700;">₹${sold * item.price}</td>
+            </tr>`;
+        }
       });
-      text += `\n*Total Bill: ₹${total}*\nPaid: ₹${payment}\nToday Pending: ₹${pending}\nTotal Route Udhar: ₹${route.udhar || 0}`;
-      if (navigator.share) {
-        navigator.share({ title: 'Route Bill', text }).catch(() => {});
-      } else {
-        navigator.clipboard.writeText(text);
-        showToast('Bill copied for WhatsApp!');
-      }
+
+      document.getElementById('print-invoice').innerHTML = `
+        <div style="border:2px solid #0f172a;padding:18px;border-radius:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:12px;">
+            <div>
+              <h1 style="margin:0;font-size:22px;font-weight:800;">DAIRYFLOW PRO ENTERPRISE</h1>
+              <p style="margin:2px 0 0;font-size:11px;color:#475569;">Daily Route Dispatch, Return & Cash Reconciliation Invoice (A4)</p>
+            </div>
+            <div style="text-align:right;font-size:12px;">
+              <div><strong>Date:</strong> ${date}</div>
+              <div><strong>Bill No:</strong> DF-${route.id.toUpperCase()}-${date.replaceAll('-','')}</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;margin-bottom:14px;background:#f8fafc;padding:10px;border-radius:6px;">
+            <div><strong>Route:</strong> ${route.name}<br/><strong>Driver:</strong> ${route.driver}</div>
+            <div style="text-align:right;"><strong>Mobile:</strong> ${route.phone || 'N/A'}<br/><strong>ID No:</strong> ${route.idNo || 'N/A'}</div>
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;">
+            <thead>
+              <tr style="background:#0f172a;color:#ffffff;">
+                <th style="padding:7px;text-align:center;">#</th>
+                <th style="padding:7px;text-align:left;">Dairy Item</th>
+                <th style="padding:7px;text-align:right;">Rate</th>
+                <th style="padding:7px;text-align:center;">Out</th>
+                <th style="padding:7px;text-align:center;">Ret</th>
+                <th style="padding:7px;text-align:center;">Sold</th>
+                <th style="padding:7px;text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml || '<tr><td colspan="7" style="padding:12px;text-align:center;">No items entered</td></tr>'}</tbody>
+          </table>
+
+          <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px;font-size:12px;">
+            <div style="border:1px solid #cbd5e1;padding:10px;border-radius:6px;">
+              <div style="font-weight:700;margin-bottom:6px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;">Cash Denomination Details</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                <div>₹500 × ${d.n500} = ₹${d.n500*500}</div>
+                <div>₹200 × ${d.n200} = ₹${d.n200*200}</div>
+                <div>₹100 × ${d.n100} = ₹${d.n100*100}</div>
+                <div>₹50 × ${d.n50} = ₹${d.n50*50}</div>
+                <div>₹20 × ${d.n20} = ₹${d.n20*20}</div>
+                <div>₹10 × ${d.n10} = ₹${d.n10*10}</div>
+                <div>Coins = ₹${d.coins}</div>
+                <div><strong>UPI/Bank = ₹${d.upi}</strong></div>
+              </div>
+            </div>
+            <div style="border:1px solid #0f172a;padding:10px;border-radius:6px;background:#f8fafc;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Total Route Bill:</span><strong>₹${total}</strong></div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Payment Received:</span><strong>₹${payment}</strong></div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;color:#b45309;"><span>Today's Udhar:</span><strong>₹${pending}</strong></div>
+              <div style="display:flex;justify-content:space-between;border-top:1px solid #0f172a;padding-top:4px;font-size:13px;"><span>Total Cumulative Udhar:</span><strong>₹${route.udhar || 0}</strong></div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;margin-top:45px;font-size:12px;">
+            <div style="text-align:center;width:180px;border-top:1px solid #0f172a;padding-top:4px;">Driver Signature</div>
+            <div style="text-align:center;width:180px;border-top:1px solid #0f172a;padding-top:4px;">Cashier / Manager Signature</div>
+          </div>
+        </div>
+      `;
+      window.print();
     }
 
     function renderColdStore() {
+      const btn = document.getElementById('stockFilterBtn');
+      btn.textContent = showLowOnly ? 'Showing Low Stock (Show All)' : 'Show Low Only';
+      const items = showLowOnly ? db.items.filter(i => i.stock < 20) : db.items;
       const list = document.getElementById('coldStoreList');
-      list.innerHTML = db.items.map(item => `
-        <div class="bg-slate-900/80 border ${item.stock < 20 ? 'border-rose-500/40' : 'border-slate-800'} rounded-xl p-3 flex items-center justify-between">
+      if (items.length === 0) {
+        list.innerHTML = `<p class="text-xs text-emerald-400 col-span-2 text-center py-6">Badhiya! Koi bhi item low stock (20 se kam) nahi hai.</p>`;
+        return;
+      }
+      list.innerHTML = items.map(item => `
+        <div class="bg-slate-900/90 border ${item.stock < 20 ? 'border-rose-500/60' : 'border-white/10'} rounded-xl p-3 flex items-center justify-between">
           <div>
-            <p class="text-sm font-medium text-white">${item.name}</p>
-            <p class="text-[11px] ${item.stock < 20 ? 'text-rose-400 font-semibold' : 'text-emerald-400'}">
-              Available: ${item.stock} units ${item.stock < 20 ? '(LOW)' : ''}
-            </p>
+            <p class="text-sm font-bold text-white">${item.name}</p>
+            <p class="text-[11px] ${item.stock < 20 ? 'text-rose-400 font-bold' : 'text-emerald-400'}">Available: ${item.stock} units ${item.stock < 20 ? '(LOW)' : ''}</p>
           </div>
           <div class="flex items-center gap-1.5">
             <input type="number" id="stock-add-${item.id}" placeholder="+Qty" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white text-center">
-            <button onclick="updateStock('${item.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg">Add</button>
+            <button onclick="updateStock('${item.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Add</button>
           </div>
         </div>
       `).join('');
     }
 
-    function updateStock(itemId) {
-      const qty = Number(document.getElementById('stock-add-' + itemId).value) || 0;
-      if (qty <= 0) return;
-      const item = db.items.find(i => i.id === itemId);
-      if (item) {
-        item.stock += qty;
-        saveDB();
-        renderColdStore();
-        showToast(`Added +${qty} to ${item.name}`);
-      }
+    function updateStock(id) {
+      const q = Number(document.getElementById('stock-add-' + id).value) || 0;
+      if (q <= 0) return;
+      const item = db.items.find(i => i.id === id);
+      if (item) { item.stock += q; saveDB(); renderColdStore(); showToast(`+${q} added to ${item.name}`); }
     }
 
     function renderManage() {
       document.getElementById('manageItemsList').innerHTML = db.items.map(i => `
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
-          <span class="text-xs text-white">${i.name} — <span class="text-emerald-400 font-semibold">₹${i.price}</span></span>
-          <button onclick="removeItem('${i.id}')" class="text-rose-400 hover:text-rose-300 text-xs font-semibold">Remove</button>
+        <div class="bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2.5 flex items-center justify-between">
+          <span class="text-xs text-white font-medium">${i.name} — <span class="text-emerald-400 font-bold">₹${i.price}</span></span>
+          <button onclick="removeItem('${i.id}')" class="text-rose-400 hover:text-rose-300 text-xs font-bold">Remove</button>
         </div>
       `).join('');
 
       document.getElementById('manageRoutesList').innerHTML = db.routes.map(r => `
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
+        <div class="bg-slate-900/80 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
           <div>
-            <p class="text-xs text-white font-medium">${r.name}</p>
-            <p class="text-[10px] text-slate-400">${r.driver} • Udhar: ₹${r.udhar || 0}</p>
+            <p class="text-xs text-white font-bold">${r.name} • ${r.driver}</p>
+            <p class="text-[10px] text-slate-400">${r.phone || 'No Phone'} • ID: ${r.idNo || 'N/A'} • Udhar: ₹${r.udhar || 0}</p>
           </div>
-          <button onclick="removeRoute('${r.id}')" class="text-rose-400 hover:text-rose-300 text-xs font-semibold">Remove</button>
+          <div class="flex items-center gap-2">
+            <button onclick="viewDriverId('${r.id}')" class="text-sky-400 bg-sky-500/10 px-2.5 py-1 rounded-lg text-[10px] font-bold">KYC / ID</button>
+            <button onclick="removeRoute('${r.id}')" class="text-rose-400 text-[10px] font-bold">Del</button>
+          </div>
         </div>
       `).join('');
     }
 
+    function viewDriverId(id) {
+      const r = db.routes.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('idModalTitle').textContent = `${r.driver} (${r.name})`;
+      document.getElementById('idModalContent').innerHTML = `
+        <p><strong>Phone:</strong> ${r.phone || 'Not added'}</p>
+        <p><strong>Address:</strong> ${r.address || 'Not added'}</p>
+        <p><strong>ID Number:</strong> ${r.idNo || 'Not added'}</p>
+        ${r.idPhoto ? `<img src="${r.idPhoto}" class="w-full rounded-xl border border-slate-700 mt-2 max-h-64 object-contain bg-black" />` : `<p class="text-amber-400 pt-2">Koi ID card photo attached nahi hai.</p>`}
+      `;
+      document.getElementById('idModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function addRoute() {
+      const name = document.getElementById('newRouteName').value.trim();
+      const driver = document.getElementById('newDriverName').value.trim() || 'Driver';
+      const phone = document.getElementById('newDriverPhone').value.trim();
+      const idNo = document.getElementById('newDriverIdNo').value.trim();
+      const address = document.getElementById('newDriverAddress').value.trim();
+      const file = document.getElementById('newDriverIdFile').files[0];
+      if (!name) return showToast('Route name zaroori hai!');
+
+      const finish = (photoData) => {
+        db.routes.push({ id: 'r' + Date.now(), name, driver, phone, address, idNo, idPhoto: photoData || '', udhar: 0 });
+        saveDB();
+        ['newRouteName','newDriverName','newDriverPhone','newDriverIdNo','newDriverAddress','newDriverIdFile'].forEach(i => document.getElementById(i).value = '');
+        renderManage();
+        showToast('Route & Driver KYC saved!');
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => finish(e.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        finish('');
+      }
+    }
+
+    function removeRoute(id) { db.routes = db.routes.filter(r => r.id !== id); saveDB(); renderManage(); }
     function addItem() {
-      const name = document.getElementById('newItemName').value.trim();
-      const price = Number(document.getElementById('newItemPrice').value);
-      if (!name || price <= 0) return;
-      db.items.push({ id: 'i' + Date.now(), name, price, stock: 0 });
+      const n = document.getElementById('newItemName').value.trim();
+      const p = Number(document.getElementById('newItemPrice').value);
+      if (!n || p <= 0) return;
+      db.items.push({ id: 'i' + Date.now(), name: n, price: p, stock: 0 });
       saveDB();
       document.getElementById('newItemName').value = '';
       document.getElementById('newItemPrice').value = '';
       renderManage();
       showToast('Item added!');
     }
-
-    function removeItem(id) {
-      db.items = db.items.filter(i => i.id !== id);
-      saveDB();
-      renderManage();
-      showToast('Item removed');
-    }
-
-    function addRoute() {
-      const name = document.getElementById('newRouteName').value.trim();
-      const driver = document.getElementById('newDriverName').value.trim() || 'Driver';
-      if (!name) return;
-      db.routes.push({ id: 'r' + Date.now(), name, driver, udhar: 0 });
-      saveDB();
-      document.getElementById('newRouteName').value = '';
-      document.getElementById('newDriverName').value = '';
-      renderManage();
-      showToast('Route added!');
-    }
-
-    function removeRoute(id) {
-      db.routes = db.routes.filter(r => r.id !== id);
-      saveDB();
-      renderManage();
-      showToast('Route removed');
-    }
+    function removeItem(id) { db.items = db.items.filter(i => i.id !== id); saveDB(); renderManage(); }
 
     function exportToCSV() {
-      let csv = 'Date,Route,Driver,Total Bill (INR),Payment Collected (INR),Today Udhar (INR)\n';
+      let csv = 'Date,Route,Driver,Total Bill,Payment,500x,200x,100x,50x,20x,10x,Coins,UPI,Udhar\n';
       db.trips.forEach(t => {
-        csv += `"${t.date}","${t.routeName}","${t.driver}",${t.totalAmt},${t.payment},${t.udharAdded}\n`;
+        const d = t.denom || {};
+        csv += `"${t.date}","${t.routeName}","${t.driver}",${t.totalAmt},${t.payment},${d.n500||0},${d.n200||0},${d.n100||0},${d.n50||0},${d.n20||0},${d.n10||0},${d.coins||0},${d.upi||0},${t.udharAdded}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -543,10 +738,9 @@
       a.download = `DairyFlow_Reconciliation_${TODAY}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Excel (CSV) downloaded!');
+      showToast('Excel downloaded!');
     }
 
-    // Init
     document.getElementById('headerDate').textContent = new Date().toDateString();
     document.getElementById('tripDate').value = TODAY;
     document.getElementById('dashboardDateFilter').value = TODAY;
